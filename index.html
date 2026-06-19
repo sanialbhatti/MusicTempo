@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover" />
+  <title>TempoStudio · Metronome & BPM</title>
+  <!-- Font & Icons (Phosphor) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/phosphor-icons@1.4.2/src/css/phosphor.css" />
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(ellipse at 20% 30%, #0f2b6b, #040a1a 80%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      color: #f0f6ff;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* animated gradient orbs */
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.3;
+      pointer-events: none;
+      z-index: 0;
+      animation: floatOrb 18s infinite alternate ease-in-out;
+    }
+    .orb1 { width: 400px; height: 400px; background: #0f4cff; top: -10%; left: -10%; }
+    .orb2 { width: 500px; height: 500px; background: #4da8ff; bottom: -20%; right: -10%; animation-duration: 22s; }
+    .orb3 { width: 300px; height: 300px; background: #6a4dff; top: 40%; left: 70%; animation-duration: 26s; opacity: 0.2; }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(40px, -30px) scale(1.2); }
+    }
+
+    /* glass core */
+    .glass {
+      background: rgba(255, 255, 255, 0.04);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border-radius: 56px;
+      border: 0.5px solid rgba(255, 255, 255, 0.06);
+      box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.8), inset 0 0 0 1px rgba(255, 255, 255, 0.02);
+    }
+
+    .app-container {
+      max-width: 480px;
+      width: 100%;
+      margin: 0 auto;
+      position: relative;
+      z-index: 10;
+      transition: all 0.3s ease;
+    }
+
+    /* ---- HOME ---- */
+    .home-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      padding: 32px 24px 28px;
+    }
+
+    .brand-head {
+      text-align: center;
+      margin-bottom: 6px;
+    }
+    .brand-head .logo-icon {
+      font-size: 2.8rem;
+      color: #7a9cff;
+      letter-spacing: -2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .brand-head .logo-icon i {
+      font-size: 2.2rem;
+      background: linear-gradient(135deg, #7a9cff, #4da8ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .brand-head h1 {
+      font-weight: 700;
+      font-size: 2.2rem;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #f8faff, #8ab4ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-top: 4px;
+    }
+    .brand-head .sub {
+      font-size: 0.7rem;
+      color: rgba(255,255,255,0.2);
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .tool-card {
+      background: rgba(255, 255, 255, 0.03);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: 40px;
+      padding: 22px 24px;
+      border: 1px solid rgba(255, 255, 255, 0.03);
+      transition: all 0.25s cubic-bezier(0.2, 0, 0, 1);
+      cursor: pointer;
+      box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+    .tool-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 0% 0%, rgba(79, 131, 255, 0.05), transparent 70%);
+      opacity: 0;
+      transition: 0.3s;
+    }
+    .tool-card:hover::before { opacity: 1; }
+    .tool-card:hover {
+      transform: scale(1.01);
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(110, 170, 255, 0.15);
+      box-shadow: 0 16px 40px -10px rgba(15, 76, 255, 0.2);
+    }
+
+    .tool-icon {
+      width: 64px;
+      height: 64px;
+      min-width: 64px;
+      background: rgba(255, 255, 255, 0.02);
+      border-radius: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 0.5px solid rgba(255, 255, 255, 0.03);
+      backdrop-filter: blur(4px);
+      overflow: hidden;
+      padding: 8px;
+    }
+    .tool-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 20px;
+      filter: drop-shadow(0 2px 8px rgba(0,0,0,0.2));
+    }
+
+    .tool-info h3 {
+      font-weight: 600;
+      font-size: 1.5rem;
+      letter-spacing: -0.01em;
+      color: #f0f6ff;
+    }
+    .tool-info p {
+      font-size: 0.85rem;
+      color: rgba(255, 255, 255, 0.35);
+      margin-top: 2px;
+      font-weight: 400;
+    }
+
+    /* ---- PANELS ---- */
+    .tool-panel {
+      padding: 28px 20px 24px;
+      display: none;
+      flex-direction: column;
+      gap: 28px;
+    }
+    .panel-active { display: flex; }
+
+    .back-btn {
+      background: rgba(255,255,255,0.02);
+      border: 0.5px solid rgba(255,255,255,0.02);
+      border-radius: 40px;
+      padding: 8px 18px;
+      color: rgba(255,255,255,0.4);
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: 0.2s;
+      font-weight: 500;
+      width: fit-content;
+      backdrop-filter: blur(4px);
+    }
+    .back-btn i { font-size: 1.1rem; }
+    .back-btn:hover { color: white; background: rgba(255,255,255,0.04); }
+
+    .bpm-display {
+      text-align: center;
+      font-size: 5.2rem;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      background: linear-gradient(135deg, #f0f6ff 0%, #8ab4ff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.1;
+    }
+    .bpm-label {
+      font-size: 0.7rem;
+      color: rgba(255,255,255,0.2);
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      margin-top: -6px;
+      text-align: center;
+    }
+
+    .knob-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+    }
+    .knob-btn {
+      width: 56px;
+      height: 56px;
+      border-radius: 40px;
+      background: rgba(255, 255, 255, 0.02);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      color: white;
+      font-size: 1.4rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: 0.15s;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+    .knob-btn:active { transform: scale(0.92); background: rgba(255,255,255,0.06); }
+    .knob-btn i { color: #8ab4ff; }
+
+    .time-sig-select {
+      background: rgba(255,255,255,0.02);
+      border: 1px solid rgba(255,255,255,0.04);
+      border-radius: 40px;
+      padding: 8px 16px;
+      color: white;
+      font-size: 0.9rem;
+      font-weight: 500;
+      backdrop-filter: blur(4px);
+      outline: none;
+      width: 100%;
+      max-width: 140px;
+      text-align: center;
+    }
+    .time-sig-select option { background: #0f1a2e; }
+
+    .beat-indicator {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin: 4px 0 8px;
+      flex-wrap: wrap;
+    }
+    .beat-dot {
+      width: 34px;
+      height: 34px;
+      border-radius: 40px;
+      background: rgba(255,255,255,0.02);
+      border: 0.5px solid rgba(255,255,255,0.02);
+      transition: all 0.15s ease;
+      box-shadow: 0 0 0 0 rgba(100, 150, 255, 0);
+    }
+    .beat-dot.active {
+      background: #4a7cff;
+      box-shadow: 0 0 24px #4a7cff88, 0 0 60px #4a7cff22;
+      transform: scale(1.1);
+      border-color: #8ab4ff;
+    }
+    .beat-dot.strong {
+      background: #ffb347;
+      box-shadow: 0 0 28px #ffb347aa;
+    }
+
+    .action-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+    }
+    .action-btn {
+      background: rgba(255,255,255,0.02);
+      backdrop-filter: blur(12px);
+      border: 0.5px solid rgba(255,255,255,0.03);
+      padding: 12px 20px;
+      border-radius: 60px;
+      color: white;
+      font-weight: 500;
+      font-size: 0.9rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: 0.15s;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      flex: 1 0 auto;
+      justify-content: center;
+    }
+    .action-btn:active { transform: scale(0.94); }
+    .action-btn.primary {
+      background: rgba(70, 130, 255, 0.12);
+      border-color: rgba(70, 130, 255, 0.15);
+    }
+    .sound-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+    }
+    .sound-chip {
+      background: rgba(255,255,255,0.01);
+      border: 1px solid rgba(255,255,255,0.02);
+      border-radius: 40px;
+      padding: 6px 14px;
+      font-size: 0.7rem;
+      font-weight: 500;
+      color: rgba(255,255,255,0.3);
+      transition: 0.15s;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+    }
+    .sound-chip.active {
+      background: rgba(70, 130, 255, 0.1);
+      border-color: #4a7cff;
+      color: white;
+    }
+
+    .pulse-ring {
+      width: 120px;
+      height: 120px;
+      border-radius: 100%;
+      background: rgba(70, 130, 255, 0.02);
+      border: 1px solid rgba(70, 130, 255, 0.06);
+      margin: 8px auto;
+      transition: all 0.08s linear;
+      box-shadow: 0 0 40px rgba(70, 130, 255, 0);
+    }
+    .pulse-ring.beat {
+      transform: scale(1.08);
+      border-color: #4a7cff;
+      box-shadow: 0 0 60px #4a7cff44;
+    }
+
+    /* BPM Detector */
+    .tap-area {
+      background: rgba(255,255,255,0.01);
+      border-radius: 80px;
+      padding: 28px 20px;
+      text-align: center;
+      border: 1px solid rgba(255,255,255,0.02);
+      backdrop-filter: blur(8px);
+      cursor: pointer;
+      transition: 0.15s;
+      margin: 4px 0;
+    }
+    .tap-area:active { transform: scale(0.96); background: rgba(255,255,255,0.03); }
+    .tap-area i { font-size: 2.4rem; color: #6a8cff; }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 4px;
+      border-bottom: 0.5px solid rgba(255,255,255,0.02);
+    }
+    .stat-label { color: rgba(255,255,255,0.25); }
+    .stat-value { font-weight: 600; }
+
+    .micro-btn {
+      background: rgba(255,80,80,0.02);
+      border: 1px solid rgba(255,80,80,0.04);
+      padding: 14px;
+      border-radius: 60px;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      font-weight: 500;
+      transition: 0.2s;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+    }
+    .micro-btn.listening {
+      background: rgba(0, 200, 100, 0.06);
+      border-color: #00c86444;
+      animation: pulse-glow 1.4s infinite;
+    }
+    @keyframes pulse-glow {
+      0% { box-shadow: 0 0 0 0 #00c86422; }
+      50% { box-shadow: 0 0 24px 6px #00c86418; }
+      100% { box-shadow: 0 0 0 0 #00c86422; }
+    }
+
+    .waveform-placeholder {
+      height: 48px;
+      background: rgba(255,255,255,0.01);
+      border-radius: 60px;
+      margin: 12px 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      color: rgba(255,255,255,0.1);
+      overflow: hidden;
+      gap: 2px;
+      border: 0.5px solid rgba(255,255,255,0.02);
+    }
+
+    /* Footer — clean, subtle, no box */
+    .footer-credit {
+      text-align: center;
+      font-size: 0.7rem;
+      color: rgba(255,255,255,0.12);
+      letter-spacing: 0.02em;
+      padding: 12px 0 4px;
+      border-top: 0.5px solid rgba(255,255,255,0.02);
+      margin-top: 8px;
+    }
+    .footer-credit .name {
+      background: linear-gradient(135deg, #8ab4ff, #4da8ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-weight: 500;
+    }
+    .footer-credit span {
+      color: rgba(255,255,255,0.15);
+    }
+
+    .flex { display: flex; align-items: center; gap: 10px; }
+    .gap-4 { gap: 16px; }
+    .mt-2 { margin-top: 12px; }
+    .text-center { text-align: center; }
+    .hidden { display: none; }
+
+    @media (max-width: 420px) {
+      .bpm-display { font-size: 4.2rem; }
+      .tool-card { padding: 18px; }
+      .action-btn { padding: 10px 12px; font-size: 0.8rem; }
+      .tool-icon { width: 54px; height: 54px; min-width: 54px; padding: 6px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- floating orbs -->
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+
+  <div class="app-container glass" id="app">
+    <!-- HOME -->
+    <div id="homePanel" class="home-grid">
+      <div class="brand-head">
+        <div class="logo-icon">
+          <i class="ph ph-wave-square"></i>
+          <i class="ph ph-dots-nine"></i>
+          <i class="ph ph-metronome"></i>
+        </div>
+        <h1>TempoStudio</h1>
+        <div class="sub">precision rhythm tools</div>
+      </div>
+      <div class="tool-card" onclick="openTool('metronome')">
+        <div class="tool-icon">
+          <img src="https://metronome-online.org/medias/2025/09/logo-metronome-online.png" alt="metronome" loading="lazy" />
+        </div>
+        <div class="tool-info"><h3>Metronome</h3><p>tempo & beat control</p></div>
+      </div>
+      <div class="tool-card" onclick="openTool('bpm')">
+        <div class="tool-icon">
+          <img src="https://bpm-finder.net/logo.png" alt="BPM detector" loading="lazy" />
+        </div>
+        <div class="tool-info"><h3>BPM Detector</h3><p>tap or microphone</p></div>
+      </div>
+      <div class="footer-credit">
+        <span>crafted by </span><span class="name">Sanial Bhatti</span> <span>·</span> <span>precision tools</span>
+      </div>
+    </div>
+
+    <!-- METRONOME PANEL -->
+    <div id="metronomePanel" class="tool-panel">
+      <button class="back-btn" onclick="goHome()"><i class="ph ph-arrow-left"></i> back</button>
+      <div class="bpm-display" id="bpmDisplay">120</div>
+      <div class="bpm-label">beats per minute</div>
+      <div class="knob-row">
+        <button class="knob-btn" onclick="adjustBpm(-1)"><i class="ph ph-minus"></i></button>
+        <span style="font-weight:300; font-size:1rem; min-width:60px; text-align:center; color:rgba(255,255,255,0.2);">20‑300</span>
+        <button class="knob-btn" onclick="adjustBpm(1)"><i class="ph ph-plus"></i></button>
+      </div>
+      <div class="flex" style="justify-content:center; flex-wrap:wrap; gap:10px;">
+        <select class="time-sig-select" id="timeSignature">
+          <option value="4">4/4</option><option value="2">2/4</option><option value="3">3/4</option>
+          <option value="5">5/4</option><option value="6">6/8</option><option value="7">7/8</option>
+        </select>
+        <div class="sound-options" id="soundOptions">
+          <span class="sound-chip active" data-sound="click">Click</span>
+          <span class="sound-chip" data-sound="wood">Wood</span>
+          <span class="sound-chip" data-sound="digital">Digital</span>
+          <span class="sound-chip" data-sound="stick">Stick</span>
+        </div>
+      </div>
+      <div class="beat-indicator" id="beatIndicator"></div>
+      <div class="pulse-ring" id="pulseRing"></div>
+      <div class="action-grid">
+        <button class="action-btn primary" id="startStopBtn"><i class="ph ph-play"></i> Start</button>
+        <button class="action-btn" onclick="stopMetronome()"><i class="ph ph-stop"></i> Stop</button>
+        <button class="action-btn" onclick="tapTempo()"><i class="ph ph-hand-tap"></i> Tap</button>
+      </div>
+      <div style="font-size:0.65rem; color:rgba(255,255,255,0.06); text-align:center;">space ↵  ↑↓</div>
+      <div class="footer-credit" style="border-top:0; padding-top:4px; margin-top:4px;">
+        <span class="name">TempoStudio</span> <span>·</span> <span>by Sanial Bhatti</span>
+      </div>
+    </div>
+
+    <!-- BPM DETECTOR PANEL -->
+    <div id="bpmPanel" class="tool-panel">
+      <button class="back-btn" onclick="goHome()"><i class="ph ph-arrow-left"></i> back</button>
+      <div style="text-align:center;">
+        <div class="bpm-display" style="font-size:4rem;" id="detectedBpm">—</div>
+        <div class="bpm-label">detected BPM</div>
+      </div>
+      <div class="tap-area" id="tapArea" onclick="handleTap()">
+        <i class="ph ph-hand-tap"></i>
+        <div style="font-weight:500; margin-top:6px;">TAP HERE</div>
+        <div style="font-size:0.65rem; color:rgba(255,255,255,0.15);">tap in rhythm</div>
+      </div>
+      <div class="stat-row"><span class="stat-label">Current BPM</span><span class="stat-value" id="currentTapBpm">—</span></div>
+      <div class="stat-row"><span class="stat-label">Average</span><span class="stat-value" id="avgTapBpm">—</span></div>
+      <div class="stat-row"><span class="stat-label">Confidence</span><span class="stat-value" id="confidenceLevel">—</span></div>
+
+      <div class="micro-btn" id="microBtn" onclick="toggleMicrophone()">
+        <i class="ph ph-microphone"></i> <span id="microLabel">Start microphone</span>
+      </div>
+      <div class="waveform-placeholder" id="waveformPlaceholder"><i class="ph ph-wave-square" style="opacity:0.2;"></i> waveform</div>
+      <div class="stat-row"><span class="stat-label">Signal</span><span class="stat-value" id="signalStrength">—</span></div>
+      <div class="stat-row"><span class="stat-label">Status</span><span class="stat-value" id="detectStatus">idle</span></div>
+      <div class="footer-credit" style="border-top:0; padding-top:4px; margin-top:4px;">
+        <span>designed by </span><span class="name">Sanial Bhatti</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ----- STATE -----
+    const state = {
+      bpm: 120,
+      isPlaying: false,
+      beatCount: 0,
+      beatsPerBar: 4,
+      currentSound: 'click',
+      tapTimes: [],
+      metronomeInterval: null,
+      audioCtx: null,
+      micStream: null,
+      micAnalyser: null,
+      micDataArray: null,
+      micRunning: false,
+      micBpm: null,
+      micConfidence: 0,
+    };
+
+    // DOM refs
+    const bpmDisplay = document.getElementById('bpmDisplay');
+    const beatIndicator = document.getElementById('beatIndicator');
+    const pulseRing = document.getElementById('pulseRing');
+    const startStopBtn = document.getElementById('startStopBtn');
+    const timeSigSelect = document.getElementById('timeSignature');
+    const soundChips = document.querySelectorAll('.sound-chip');
+    const detectedBpm = document.getElementById('detectedBpm');
+    const currentTapBpm = document.getElementById('currentTapBpm');
+    const avgTapBpm = document.getElementById('avgTapBpm');
+    const confidenceLevel = document.getElementById('confidenceLevel');
+    const signalStrength = document.getElementById('signalStrength');
+    const detectStatus = document.getElementById('detectStatus');
+    const microBtn = document.getElementById('microBtn');
+    const microLabel = document.getElementById('microLabel');
+
+    function updateBeatDisplay() {
+      const total = parseInt(timeSigSelect.value) || 4;
+      beatIndicator.innerHTML = '';
+      for (let i = 0; i < total; i++) {
+        const dot = document.createElement('span');
+        dot.className = 'beat-dot';
+        if (i === state.beatCount % total) {
+          dot.classList.add('active');
+          if (i === 0) dot.classList.add('strong');
+        }
+        beatIndicator.appendChild(dot);
+      }
+    }
+
+    function updateBpmDisplay() {
+      bpmDisplay.textContent = state.bpm;
+      localStorage.setItem('tempostudio_bpm', state.bpm);
+    }
+
+    function adjustBpm(delta) {
+      let newBpm = state.bpm + delta;
+      if (newBpm < 20) newBpm = 20;
+      if (newBpm > 300) newBpm = 300;
+      state.bpm = newBpm;
+      updateBpmDisplay();
+      if (state.isPlaying) restartMetronome();
+    }
+
+    // ----- Audio -----
+    function playClick(soundType = state.currentSound) {
+      if (!state.audioCtx) state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const ctx = state.audioCtx;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      let freq = 800, duration = 0.04;
+      if (soundType === 'wood') { freq = 1200; gain.gain.value = 0.2; duration = 0.03; }
+      else if (soundType === 'digital') { freq = 1800; gain.gain.value = 0.15; duration = 0.02; }
+      else if (soundType === 'stick') { freq = 3000; gain.gain.value = 0.1; duration = 0.015; }
+      else { freq = 880; gain.gain.value = 0.3; duration = 0.04; }
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.3, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + duration);
+    }
+
+    function metronomeTick() {
+      const total = parseInt(timeSigSelect.value) || 4;
+      const isStrong = (state.beatCount % total === 0);
+      playClick(isStrong ? 'click' : state.currentSound);
+      pulseRing.classList.add('beat');
+      setTimeout(() => pulseRing.classList.remove('beat'), 80);
+      state.beatCount = (state.beatCount + 1) % total;
+      updateBeatDisplay();
+    }
+
+    function startMetronome() {
+      if (state.isPlaying) return;
+      if (!state.audioCtx) state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      state.isPlaying = true;
+      state.beatCount = 0;
+      const intervalMs = 60000 / state.bpm;
+      state.metronomeInterval = setInterval(metronomeTick, intervalMs);
+      startStopBtn.innerHTML = '<i class="ph ph-pause"></i> Pause';
+      startStopBtn.classList.add('primary');
+      metronomeTick();
+    }
+
+    function pauseMetronome() {
+      if (state.metronomeInterval) { clearInterval(state.metronomeInterval); state.metronomeInterval = null; }
+      state.isPlaying = false;
+      startStopBtn.innerHTML = '<i class="ph ph-play"></i> Start';
+    }
+
+    function stopMetronome() {
+      pauseMetronome();
+      state.beatCount = 0;
+      updateBeatDisplay();
+      pulseRing.classList.remove('beat');
+    }
+
+    function restartMetronome() {
+      if (state.isPlaying) { pauseMetronome(); startMetronome(); }
+    }
+
+    let tapTimeout = null;
+    function tapTempo() {
+      const now = performance.now();
+      state.tapTimes.push(now);
+      if (state.tapTimes.length > 8) state.tapTimes.shift();
+      if (state.tapTimes.length >= 2) {
+        const diffs = [];
+        for (let i = 1; i < state.tapTimes.length; i++) diffs.push(state.tapTimes[i] - state.tapTimes[i-1]);
+        const avgDiff = diffs.reduce((a,b)=>a+b,0) / diffs.length;
+        if (avgDiff > 100 && avgDiff < 2000) {
+          const bpm = Math.round(60000 / avgDiff);
+          if (bpm >= 20 && bpm <= 300) { state.bpm = bpm; updateBpmDisplay(); if (state.isPlaying) restartMetronome(); }
+        }
+      }
+      clearTimeout(tapTimeout);
+      tapTimeout = setTimeout(() => { state.tapTimes = []; }, 1500);
+      if (navigator.vibrate) navigator.vibrate(6);
+    }
+
+    // ----- BPM detector: tap -----
+    let tapBpmHistory = [];
+    function handleTap() {
+      const now = performance.now();
+      tapBpmHistory.push(now);
+      if (tapBpmHistory.length > 10) tapBpmHistory.shift();
+      if (tapBpmHistory.length >= 2) {
+        const diffs = [];
+        for (let i=1; i<tapBpmHistory.length; i++) diffs.push(tapBpmHistory[i]-tapBpmHistory[i-1]);
+        const avg = diffs.reduce((a,b)=>a+b,0)/diffs.length;
+        if (avg > 100 && avg < 2000) {
+          const bpm = Math.round(60000/avg);
+          currentTapBpm.textContent = bpm;
+          detectedBpm.textContent = bpm;
+          const variance = diffs.reduce((s,d)=>s+Math.pow(d-avg,2),0)/diffs.length;
+          const conf = Math.max(0, Math.min(100, Math.round(100 - (variance/avg)*50)));
+          confidenceLevel.textContent = conf + '%';
+          avgTapBpm.textContent = bpm;
+          if (navigator.vibrate) navigator.vibrate(4);
+        }
+      }
+    }
+
+    // ----- Microphone (simplified) -----
+    let micAnalyserInterval = null;
+    async function toggleMicrophone() {
+      if (state.micRunning) { stopMicrophone(); return; }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        state.micStream = stream;
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const source = ctx.createMediaStreamSource(stream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 512;
+        source.connect(analyser);
+        state.micAnalyser = analyser;
+        state.micDataArray = new Uint8Array(analyser.frequencyBinCount);
+        state.micRunning = true;
+        microBtn.classList.add('listening');
+        microLabel.textContent = 'Listening...';
+        detectStatus.textContent = 'analyzing';
+        let beatDetect = [];
+        let lastPeakTime = 0;
+        micAnalyserInterval = setInterval(() => {
+          if (!state.micRunning) return;
+          analyser.getByteFrequencyData(state.micDataArray);
+          let sum = 0;
+          for (let i=0; i<state.micDataArray.length; i++) sum += state.micDataArray[i];
+          const avg = sum / state.micDataArray.length;
+          const threshold = 30 + (avg * 0.3);
+          const peak = Math.max(...state.micDataArray);
+          const now = performance.now();
+          if (peak > threshold && (now - lastPeakTime) > 80) {
+            lastPeakTime = now;
+            beatDetect.push(now);
+            if (beatDetect.length > 12) beatDetect.shift();
+            if (beatDetect.length >= 4) {
+              const diffs = [];
+              for (let i=1; i<beatDetect.length; i++) diffs.push(beatDetect[i]-beatDetect[i-1]);
+              const avgDiff = diffs.reduce((a,b)=>a+b,0)/diffs.length;
+              if (avgDiff > 100 && avgDiff < 1800) {
+                const bpm = Math.round(60000/avgDiff);
+                if (bpm>=20 && bpm<=300) {
+                  state.micBpm = bpm;
+                  detectedBpm.textContent = bpm;
+                  signalStrength.textContent = Math.round(peak/2.5) + '%';
+                  const conf = Math.min(100, Math.round(80 + (avg/5)));
+                  confidenceLevel.textContent = conf + '%';
+                  detectStatus.textContent = 'stable detection';
+                }
+              }
+            }
+          }
+          const waveform = document.getElementById('waveformPlaceholder');
+          waveform.innerHTML = `<i class="ph ph-wave-square" style="opacity:0.4; color:#4a7cff;"></i> ${'▁▂▃▄▅▆▇'.split('').map(c => `<span style="opacity:${0.2+Math.random()*0.8}">${c}</span>`).join('')}`;
+        }, 80);
+      } catch(e) { alert('Microphone access denied.'); }
+    }
+
+    function stopMicrophone() {
+      state.micRunning = false;
+      if (state.micStream) state.micStream.getTracks().forEach(t => t.stop());
+      if (micAnalyserInterval) clearInterval(micAnalyserInterval);
+      microBtn.classList.remove('listening');
+      microLabel.textContent = 'Start microphone';
+      detectStatus.textContent = 'idle';
+      signalStrength.textContent = '—';
+      document.getElementById('waveformPlaceholder').innerHTML = '<i class="ph ph-wave-square" style="opacity:0.2;"></i> waveform';
+    }
+
+    // ----- Navigation -----
+    function openTool(tool) {
+      document.getElementById('homePanel').style.display = 'none';
+      document.getElementById('metronomePanel').classList.remove('panel-active');
+      document.getElementById('bpmPanel').classList.remove('panel-active');
+      if (tool === 'metronome') { document.getElementById('metronomePanel').classList.add('panel-active'); updateBeatDisplay(); }
+      else { document.getElementById('bpmPanel').classList.add('panel-active'); }
+    }
+
+    function goHome() {
+      stopMetronome(); stopMicrophone();
+      document.getElementById('homePanel').style.display = 'flex';
+      document.getElementById('metronomePanel').classList.remove('panel-active');
+      document.getElementById('bpmPanel').classList.remove('panel-active');
+    }
+
+    // ----- Events -----
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+      if (e.key === ' ') { e.preventDefault(); if (state.isPlaying) pauseMetronome(); else startMetronome(); }
+      if (e.key === 'ArrowUp') { e.preventDefault(); adjustBpm(1); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); adjustBpm(-1); }
+    });
+
+    startStopBtn.addEventListener('click', () => { if (state.isPlaying) pauseMetronome(); else startMetronome(); });
+
+    soundChips.forEach(chip => {
+      chip.addEventListener('click', function() {
+        soundChips.forEach(c => c.classList.remove('active'));
+        this.classList.add('active');
+        state.currentSound = this.dataset.sound;
+      });
+    });
+
+    timeSigSelect.addEventListener('change', function() {
+      state.beatsPerBar = parseInt(this.value) || 4;
+      state.beatCount = 0;
+      updateBeatDisplay();
+      if (state.isPlaying) restartMetronome();
+    });
+
+    // restore
+    const saved = localStorage.getItem('tempostudio_bpm');
+    if (saved) { state.bpm = Math.min(300, Math.max(20, parseInt(saved) || 120)); }
+    updateBpmDisplay();
+    updateBeatDisplay();
+
+    if ('vibrate' in navigator) {
+      document.querySelectorAll('.action-btn, .knob-btn, .tap-area, .tool-card').forEach(el => {
+        el.addEventListener('touchstart', () => navigator.vibrate?.(6));
+      });
+    }
+    console.log('🎵 TempoStudio · by Sanial Bhatti');
+  </script>
+</body>
+</html>
